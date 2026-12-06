@@ -4,7 +4,7 @@ import argparse
 import csv
 import re
 import sys
-
+from datetime import date
 
 class Position:
     """A holding in one stock: ticker, quantity and average cost."""
@@ -25,12 +25,27 @@ def main() -> None:
 
 def parse_trade(row: dict[str, str]) -> dict:
     """Validate one CSV row (date, side, qty, ticker, price) and convert its types."""
-    ...  # Day 3 (5 Dec)
+    
+    trade_date = row['date'].strip()
+    date.fromisoformat(trade_date)
+    side = row["side"].strip().upper()
+    if side not in {"BUY", "SELL"}:
+        raise ValueError(f"Invalid side:{row['side']}")
+    ticker = row["ticker"].strip()
+    if not re.fullmatch(r"^[A-Z]{1,5}$", ticker):
+        raise ValueError(f"Invalid ticker: {row['ticker']}")
+    qty = int(row["qty"])
+    price = float(row["price"])
+    if qty <= 0 or price <= 0:
+        raise ValueError(f"Invalid quantity or price: {row['qty']}, {row['price']}")
+    return {"date":trade_date,"side": side, "qty": qty, "ticker": ticker, "price": price}
 
 
 def load_trades(path: str) -> list[dict]:
     """Read trades.csv and return validated trades, sorted by date."""
-    ...  # Day 3 (5 Dec)
+    with open(path) as file:
+        return sorted([parse_trade(row) for row in csv.DictReader(file)],key=lambda trades:trades['date'])
+    
 
 
 def load_prices(path: str) -> dict[str, dict[str, float]]:
