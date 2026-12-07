@@ -20,3 +20,18 @@ def test_load_trades(tmp_path):
     trades = load_trades(str(path))
     assert trades == [{"date":"2026-11-02", "side": "BUY", "qty": 50, "ticker": "AAPL", "price":180.0},
                       {"date":"2026-11-05", "side": "BUY", "qty": 10, "ticker": "MSFT", "price":400.0}]
+
+def test_load_prices(tmp_path):
+    path = tmp_path / "prices.csv"
+    path.write_text("date,AAPL,MSFT\n"
+                    "2026-11-02,180.0,410.0\n"
+                    "2026-11-05,190.0,420.0\n")
+    prices = load_prices(str(path))
+    assert prices == {"2026-11-02":{"AAPL":180.0,"MSFT":410.0},
+                    "2026-11-05":{"AAPL":190.0,"MSFT":420.0}}
+    bad = tmp_path / "bad.csv"
+    bad.write_text("date,AAPL,MSFT\n"
+                    "2026-11-02,abc,410.0\n"
+                    "2026-11-05,190.0,420.0\n")
+    with pytest.raises(ValueError):
+        load_prices(str(bad))

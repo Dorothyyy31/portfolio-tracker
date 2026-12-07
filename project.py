@@ -50,7 +50,19 @@ def load_trades(path: str) -> list[dict]:
 
 def load_prices(path: str) -> dict[str, dict[str, float]]:
     """Read prices.csv into {date: {ticker: close}}."""
-    ...  # Day 4 (6 Dec)
+    prices = {}
+    with open(path,encoding="utf-8-sig") as file:
+        for row in csv.DictReader(file):
+            innerdict = {}
+            trade_date = row["date"]
+            for key,value in row.items():
+                if key == "date":
+                    date.fromisoformat(trade_date)
+                    continue
+                else:
+                    innerdict.update({key:float(value)})
+            prices[trade_date] = innerdict
+    return prices
 
 
 def build_positions(trades: list[dict]) -> tuple[dict[str, Position], float]:
