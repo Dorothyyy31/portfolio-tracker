@@ -35,3 +35,16 @@ def test_load_prices(tmp_path):
                     "2026-11-05,190.0,420.0\n")
     with pytest.raises(ValueError):
         load_prices(str(bad))
+
+def test_buy():
+    p = Position("AAPL",50,180.0)
+    p.buy(30,190.0)
+    assert p.qty == 80
+    assert p.avg_price == 183.75
+    p = Position("NVDA", 0, 140.0)
+    p.buy(10, 200.0)
+    assert p.avg_price ==  200.0
+    with pytest.raises(ValueError):
+        p.buy(0,200.0)
+    with pytest.raises(ValueError):
+        p.buy(10,0.0)

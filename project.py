@@ -8,19 +8,70 @@ from datetime import date
 
 class Position:
     """A holding in one stock: ticker, quantity and average cost."""
+    def __init__(self, ticker, qty, avg_price):
+        self.ticker = ticker
+        self.qty = qty
+        self.avg_price = avg_price
+  
 
-    def __init__(self, ticker: str, qty: int, avg_price: float) -> None:
-        ...  # Day 6 (8 Dec)
+    def __str__(self):
+        return f"{self.ticker}: {self.qty} @ {self.avg_price:.2f}"
 
-    def buy(self, qty: int, price: float) -> None:
-        ...  # Day 6: update qty and the weighted average price
+    # ---------- ticker ----------
+    @property
+    def ticker(self):
+        return self._ticker
 
+    @ticker.setter
+    def ticker(self, ticker):
+        pattern = r"[A-Z]{1,5}"
+        if not re.fullmatch(pattern,ticker):
+            raise ValueError("Invalid Ticker")
+        self._ticker=ticker
+
+
+    # ---------- qty ----------
+    @property
+    def qty(self):
+        return self._qty
+
+
+    @qty.setter
+    def qty(self, qty):
+        if not isinstance(qty, int) or qty < 0:
+            raise ValueError("Invalid quantity")
+        self._qty = qty
+
+
+    # ---------- avg_price ----------
+    @property
+    def avg_price(self):
+        return self._avg_price
+
+
+    @avg_price.setter
+    def avg_price(self, price):
+
+        if price <= 0:
+            raise ValueError("Invalid price")
+        self._avg_price = price
+    
+
+    def buy(self, qty: int, price: float) -> None:       
+        if qty <=0 or price<=0:
+            raise ValueError("Invalid quantity or price")
+        else:
+            total_qty=self._qty+qty
+            weighted_avg_price = (self._qty * self._avg_price + qty * price) / total_qty
+            self.qty=total_qty
+            self.avg_price=weighted_avg_price
+            
     def sell(self, qty: int, price: float) -> float:
-        ...  # Day 6: reduce qty, return realised P&L, refuse to oversell
+        ...
 
 
 def main() -> None:
-    ...  # Day 10 (12 Dec), then Day 14 (16 Dec) for argparse
+     ...
 
 
 def parse_trade(row: dict[str, str]) -> dict:
