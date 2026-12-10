@@ -67,7 +67,15 @@ class Position:
             self.avg_price=weighted_avg_price
             
     def sell(self, qty: int, price: float) -> float:
-        ...
+        if qty <=0 or price<=0:
+            raise ValueError("Invalid quantity or price")
+        elif qty > self.qty:
+            raise ValueError(f"Cannot sell {qty} {self.ticker}: only {self.qty} held")
+        else:
+            profit = (price-self.avg_price)*qty
+            self.qty=self.qty-qty
+        return profit
+
 
 
 def main() -> None:

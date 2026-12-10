@@ -48,3 +48,18 @@ def test_buy():
         p.buy(0,200.0)
     with pytest.raises(ValueError):
         p.buy(10,0.0)
+
+def test_sell():
+    p = Position("AAPL",60,183.75)
+    profit = p.sell(20,188.0)
+    assert p.qty == 40
+    assert p.avg_price == 183.75
+    assert profit == 85
+    p = Position("NVDA", 50, 137.0)
+    assert p.sell(25, 132.5) == -112.5
+    p.sell(25,132.5)
+    assert p.qty == 0
+    with pytest.raises(ValueError):
+        p.sell(1, 130.0)
+    with pytest.raises(ValueError):
+        p.sell(0, 130.0)
