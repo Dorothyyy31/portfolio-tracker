@@ -63,3 +63,19 @@ def test_sell():
         p.sell(1, 130.0)
     with pytest.raises(ValueError):
         p.sell(0, 130.0)
+
+def test_build_positions():
+    trades = [
+        {"date": "2026-11-02", "side": "BUY",  "qty": 50, "ticker": "AAPL", "price": 180.0},
+        {"date": "2026-11-09", "side": "SELL", "qty": 20, "ticker": "AAPL", "price": 188.0},
+        {"date":"2026-11-10", "side":"BUY","qty":2,"ticker":"NVDA","price":160},
+         {"date":"2026-11-10", "side":"SELL","qty":1,"ticker":"NVDA","price":170}
+    ]
+    positions,realised = build_positions(trades)
+    assert positions["AAPL"].qty == 30
+    assert positions["AAPL"].avg_price == 180.0
+    assert positions["NVDA"].qty == 1
+    assert positions["NVDA"].avg_price == 160
+    assert realised == 170
+    with pytest.raises(ValueError):
+        build_positions([{"date": "2026-11-02", "side": "SELL", "qty": 5, "ticker": "MSFT", "price": 400.0}])

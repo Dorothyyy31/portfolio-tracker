@@ -125,8 +125,16 @@ def load_prices(path: str) -> dict[str, dict[str, float]]:
 
 
 def build_positions(trades: list[dict]) -> tuple[dict[str, Position], float]:
-    """Replay the trades: return ({ticker: Position}, realised P&L)."""
-    ...  # Day 7 (9 Dec)
+    positions = {}
+    realisedPL = 0
+    for trade in trades:
+        if trade["ticker"] not in positions:
+            positions[trade["ticker"]]=Position(trade["ticker"],0,trade["price"])
+        if trade["side"] == 'BUY':
+            positions[trade["ticker"]].buy(trade["qty"],trade["price"])
+        else:
+            realisedPL += positions[trade["ticker"]].sell(trade['qty'],trade['price'])
+    return positions,realisedPL
 
 
 def cash_balance(trades: list[dict], start_cash: float) -> float:
