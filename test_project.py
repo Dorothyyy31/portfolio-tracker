@@ -1,5 +1,6 @@
-from project import Position, parse_trade, load_trades, load_prices, build_positions
+from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance
 import pytest
+import project
 
 def test_parse_trade():
     row = {"date": " 2026-11-02 ", "side": " buy ", "qty": "50", "ticker": "AAPL", "price": "180"}
@@ -69,7 +70,7 @@ def test_build_positions():
         {"date": "2026-11-02", "side": "BUY",  "qty": 50, "ticker": "AAPL", "price": 180.0},
         {"date": "2026-11-09", "side": "SELL", "qty": 20, "ticker": "AAPL", "price": 188.0},
         {"date":"2026-11-10", "side":"BUY","qty":2,"ticker":"NVDA","price":160},
-         {"date":"2026-11-10", "side":"SELL","qty":1,"ticker":"NVDA","price":170}
+        {"date":"2026-11-10", "side":"SELL","qty":1,"ticker":"NVDA","price":170}
     ]
     positions,realised = build_positions(trades)
     assert positions["AAPL"].qty == 30
@@ -79,3 +80,19 @@ def test_build_positions():
     assert realised == 170
     with pytest.raises(ValueError):
         build_positions([{"date": "2026-11-02", "side": "SELL", "qty": 5, "ticker": "MSFT", "price": 400.0}])
+
+def test_cash_balance():
+    trades = [
+    {"date": "2026-11-02", "side": "BUY",  "qty": 50, "ticker": "AAPL", "price": 180.00},
+    {"date": "2026-11-02", "side": "BUY",  "qty": 20, "ticker": "NVDA", "price": 140.00},
+    {"date": "2026-11-04", "side": "BUY",  "qty": 30, "ticker": "MSFT", "price": 415.00},
+    {"date": "2026-11-06", "side": "BUY",  "qty": 30, "ticker": "NVDA", "price": 135.00},
+    {"date": "2026-11-09", "side": "SELL", "qty": 20, "ticker": "AAPL", "price": 188.00},
+    {"date": "2026-11-11", "side": "SELL", "qty": 25, "ticker": "NVDA", "price": 132.50},
+    {"date": "2026-11-12", "side": "BUY",  "qty": 10, "ticker": "MSFT", "price": 425.00}
+    ]
+    assert cash_balance(trades,50000) == 24522.5
+    assert cash_balance(trades,28300) == 2822.5
+    with pytest.raises(ValueError):
+        cash_balance(trades, 28299.99)
+    

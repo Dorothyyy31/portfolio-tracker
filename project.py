@@ -138,8 +138,16 @@ def build_positions(trades: list[dict]) -> tuple[dict[str, Position], float]:
 
 
 def cash_balance(trades: list[dict], start_cash: float) -> float:
-    """Starting cash, minus money spent on buys, plus money from sells."""
-    ...  # Day 8 (10 Dec)
+    cash = start_cash
+    for trade in trades:
+        amount = trade["qty"]*trade["price"]
+        if trade["side"] == "BUY":
+            cash -= amount
+            if cash < 0:
+                raise ValueError(f"Not enough cash on {trade['date']} to buy {trade['qty']} {trade['ticker']}")
+        else:
+            cash += amount
+    return round(cash,2)
 
 
 def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> list[list]:
