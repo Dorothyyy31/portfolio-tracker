@@ -1,4 +1,4 @@
-from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance
+from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows
 import pytest
 import project
 
@@ -95,4 +95,22 @@ def test_cash_balance():
     assert cash_balance(trades,28300) == 2822.5
     with pytest.raises(ValueError):
         cash_balance(trades, 28299.99)
+
+def test_holdings_rows():
+    positions = {
+        "AAPL": Position("AAPL", 30.0, 180.0),
+        "NVDA": Position("NVDA", 25.0, 137.0),
+        "MSFT": Position("MSFT", 40.0, 417.5),
+        "TSLA": Position("TSLA", 0.0, 250.0),    
+    }
+    prices = {"AAPL": 190, "NVDA": 140, "MSFT": 420}
+
+    rows = holdings_rows(positions, prices)
+    assert len(rows) == 3                   
+    assert rows[0] == ["AAPL", 30.0, 180.0, 190.0, 5700.0, 300.0, 21.92]   
+    assert rows[1] == ["NVDA", 25.0,137.0,140.0,3500.0,75.0,13.46]
+    assert rows[2] == ["MSFT", 40.0,417.5,420.0,16800.0,100.0,64.62]
+
+    with pytest.raises(KeyError):
+        holdings_rows({"AMZN": Position("AMZN", 5, 200)}, prices)
     

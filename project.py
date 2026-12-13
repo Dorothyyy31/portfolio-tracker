@@ -151,8 +151,28 @@ def cash_balance(trades: list[dict], start_cash: float) -> float:
 
 
 def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> list[list]:
-    """One table row per holding: qty, avg cost, price, value, unrealised P&L, weight %."""
-    ...  # Day 9 (11 Dec)
+    total = 0
+    
+    for ticker, position in positions.items():
+        if position.qty == 0:
+            continue
+        elif ticker not in prices:
+            raise KeyError(f"The ticker {ticker} is not exist")
+        else:
+            price = prices[ticker]
+            total += price*position.qty
+    rows = []
+    for ticker,position in positions.items():
+        if position.qty == 0:
+            continue
+        else:
+            price = prices[ticker]
+            value = position.qty*price
+            pnl = (price-position.avg_price)*position.qty
+            weight = value/(total)*100
+            rows.append([ticker,position.qty,round(position.avg_price,2),price,round(value,2),round(pnl,2),round(weight,2)])
+
+    return rows
 
 
 def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], start_cash: float) -> list[tuple[str, float]]:
