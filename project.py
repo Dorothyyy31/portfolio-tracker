@@ -5,6 +5,8 @@ import csv
 import re
 import sys
 from datetime import date
+from tabulate import tabulate
+START_CASH = 50_000
 
 class Position:
     """A holding in one stock: ticker, quantity and average cost."""
@@ -79,8 +81,21 @@ class Position:
 
 
 def main() -> None:
-     ...
-
+    if len(sys.argv)!=3:                           
+        sys.exit("Usage: python project.py trades.csv prices.csv")
+    try:
+        trades = load_trades(sys.argv[1])
+        prices = load_prices(sys.argv[2])
+        positions, realised = build_positions(trades)
+        latest = max(d for d in prices)                       
+        rows = holdings_rows(positions, prices[latest])
+        cash = cash_balance(trades, START_CASH)
+    except (FileNotFoundError,ValueError, KeyError) as e:                
+        sys.exit(e)
+    print(f"Holdings on {latest}")
+    print(tabulate(rows, headers=["Ticker", "Qty", "Avg cost", "Price", "Value", "Unrealised P&L", "Weight %"], floatfmt=".2f"))
+    print(f"Cash: {cash:,.2f}")
+    print(f"Realised P&L: {realised:,.2f}")
 
 def parse_trade(row: dict[str, str]) -> dict:
     """Validate one CSV row (date, side, qty, ticker, price) and convert its types."""
@@ -176,8 +191,7 @@ def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> l
 
 
 def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], start_cash: float) -> list[tuple[str, float]]:
-    """Total portfolio value (cash + holdings) on every price date."""
-    ...  # Day 11 (14 Dec)
+    ...
 
 
 def daily_returns(values: list[float]) -> list[float]:
