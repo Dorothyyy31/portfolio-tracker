@@ -191,7 +191,14 @@ def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> l
 
 
 def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], start_cash: float) -> list[tuple[str, float]]:
-    ...
+    values = []
+    for d in sorted(prices):                                  
+        so_far = [t for t in trades if t["date"]<= d]        
+        positions, _ = build_positions(so_far)
+        cash = cash_balance(so_far, start_cash)
+        holdings = sum(position.qty*prices[d][ticker] for ticker, position in positions.items())
+        values.append((d, round(cash + holdings, 2)))
+    return values
 
 
 def daily_returns(values: list[float]) -> list[float]:

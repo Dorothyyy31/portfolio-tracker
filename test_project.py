@@ -1,4 +1,4 @@
-from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows
+from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows,portfolio_values
 import pytest
 import project
 
@@ -98,19 +98,30 @@ def test_cash_balance():
 
 def test_holdings_rows():
     positions = {
-        "AAPL": Position("AAPL", 30.0, 180.0),
-        "NVDA": Position("NVDA", 25.0, 137.0),
-        "MSFT": Position("MSFT", 40.0, 417.5),
-        "TSLA": Position("TSLA", 0.0, 250.0),    
+        "AAPL": Position("AAPL", 30, 180.0),
+        "NVDA": Position("NVDA", 25, 137.0),
+        "MSFT": Position("MSFT", 40, 417.5),
+        "TSLA": Position("TSLA", 0, 250.0),    
     }
     prices = {"AAPL": 190, "NVDA": 140, "MSFT": 420}
 
     rows = holdings_rows(positions, prices)
     assert len(rows) == 3                   
-    assert rows[0] == ["AAPL", 30.0, 180.0, 190.0, 5700.0, 300.0, 21.92]   
-    assert rows[1] == ["NVDA", 25.0,137.0,140.0,3500.0,75.0,13.46]
-    assert rows[2] == ["MSFT", 40.0,417.5,420.0,16800.0,100.0,64.62]
+    assert rows[0] == ["AAPL", 30, 180.0, 190.0, 5700.0, 300.0, 21.92]   
+    assert rows[1] == ["NVDA", 25,137.0,140.0,3500.0,75.0,13.46]
+    assert rows[2] == ["MSFT", 40,417.5,420.0,16800.0,100.0,64.62]
 
     with pytest.raises(KeyError):
         holdings_rows({"AMZN": Position("AMZN", 5, 200)}, prices)
+
+def test_portfolio_values():
+    trades = load_trades("trades.csv")
+    prices = load_prices("prices.csv")
+    values = portfolio_values(trades, prices, 50_000)
+
+    assert len(values) == 10                       
+    assert values[0] == ("2026-11-02", 50000.0)    
+    assert values[1] == ("2026-11-03", 50189.0)         
+    assert values[3] == ("2026-11-05", 50398.0)          
+    assert values[-1] == ("2026-11-13", 50601)       
     
