@@ -202,13 +202,19 @@ def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], st
 
 
 def daily_returns(values: list[float]) -> list[float]:
-    """Percentage change from each value to the next, rounded to 2 decimals."""
-    ...  # Day 12 (15 Dec)
+    return [(curr-prev)/prev for prev, curr in zip(values, values[1:])]
 
 
 def max_drawdown(values: list[float]) -> float:
-    """Biggest percentage fall from a running peak."""
-    ...  # Day 12 (15 Dec)
+    if not values:
+        return 0.0
+    peak = values[0]
+    worst = 0.0
+    for v in values:
+        peak = max(peak,v)                
+        drawdown = (v-peak)/peak            
+        worst = min(worst,drawdown)                
+    return worst
 
 
 def save_chart(values: list[tuple[str, float]], path: str) -> None:

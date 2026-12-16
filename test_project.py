@@ -1,4 +1,4 @@
-from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows,portfolio_values
+from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows,portfolio_values,max_drawdown,daily_returns
 import pytest
 import project
 
@@ -124,4 +124,14 @@ def test_portfolio_values():
     assert values[1] == ("2026-11-03", 50189.0)         
     assert values[3] == ("2026-11-05", 50398.0)          
     assert values[-1] == ("2026-11-13", 50601)       
+
+def test_daily_returns():
+    assert daily_returns([100, 120, 108, 96, 130, 117]) == pytest.approx([0.2, -0.1, -1/9, 34/96, -0.1])
+    assert daily_returns([100]) == []
+
+def test_max_drawdown():
+    assert max_drawdown([100, 120, 108, 96, 130, 117]) == pytest.approx(-0.2)
+    assert max_drawdown([100, 110, 120]) == 0.0
+    assert max_drawdown([90, 120]) == 0.0        
+    assert max_drawdown([]) == 0.0
     
