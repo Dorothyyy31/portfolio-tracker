@@ -81,21 +81,37 @@ class Position:
 
 
 def main() -> None:
-    if len(sys.argv)!=3:                           
-        sys.exit("Usage: python project.py trades.csv prices.csv")
+    parser = argparse.ArgumentParser(description="Portfolio tracker")
+    parser.add_argument("trades", help="CSV of trades")
+    parser.add_argument("prices", help="CSV of daily closing prices")
+    parser.add_argument("--cash", type=float, default=START_CASH, help="starting cash")
+    parser.add_argument("--chart", help="save a value chart to this PNG file")
+    args = parser.parse_args()
+    if args.cash<=0:                                    # Q4: reject a bad --cash
+        parser.error("The starting cash must be positive")
+
     try:
-        trades = load_trades(sys.argv[1])
-        prices = load_prices(sys.argv[2])
+        trades = load_trades(args.trades)
+        prices = load_prices(args.prices)
         positions, realised = build_positions(trades)
         latest = max(d for d in prices)                       
         rows = holdings_rows(positions, prices[latest])
-        cash = cash_balance(trades, START_CASH)
-    except (FileNotFoundError,ValueError, KeyError) as e:                
+        cash = cash_balance(trades, args.cash)                                     
+        pairs = portfolio_values(trades, prices, args.cash)
+        values = [v for _, v in pairs]
+        total_return = values[-1]/args.cash-1
+        drawdown = max_drawdown(values)
+    except (FileNotFoundError, ValueError, KeyError) as e:
         sys.exit(e)
+  
+                                           
     print(f"Holdings on {latest}")
-    print(tabulate(rows, headers=["Ticker", "Qty", "Avg cost", "Price", "Value", "Unrealised P&L", "Weight %"], floatfmt=".2f"))
+    print(tabulate(rows, headers=["Ticker","Qty","Avg Cost","Price","Value","Unrealised P&L","Weight %"], floatfmt=".2f"))
     print(f"Cash: {cash:,.2f}")
     print(f"Realised P&L: {realised:,.2f}")
+    print(f"Total return: {total_return:.2%}")
+    print(f"Max drawdown: {drawdown:.2%}")
+
 
 def parse_trade(row: dict[str, str]) -> dict:
     """Validate one CSV row (date, side, qty, ticker, price) and convert its types."""
