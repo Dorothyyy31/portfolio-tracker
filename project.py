@@ -6,26 +6,34 @@ import re
 import sys
 from datetime import date
 from tabulate import tabulate
+import matplotlib
+matplotlib.use("Agg")             
+import matplotlib.pyplot as plt
 START_CASH = 50_000
+COLUMNS = {"date", "side", "qty", "ticker", "price"}
 
 class Position:
     """A holding in one stock: ticker, quantity and average cost."""
     def __init__(self, ticker, qty, avg_price):
+        """Create a position; the setters validate ticker, qty and avg_price."""
         self.ticker = ticker
         self.qty = qty
         self.avg_price = avg_price
   
 
     def __str__(self):
+        """Return the position as text, e.g. "AAPL: 30 @ 180.00"."""
         return f"{self.ticker}: {self.qty} @ {self.avg_price:.2f}"
 
     # ---------- ticker ----------
     @property
     def ticker(self):
+        """The stock symbol, e.g. "AAPL"."""
         return self._ticker
 
     @ticker.setter
     def ticker(self, ticker):
+        """Set the ticker; it must be 1 to 5 capital letters, else ValueError."""
         pattern = r"[A-Z]{1,5}"
         if not re.fullmatch(pattern,ticker):
             raise ValueError("Invalid Ticker")
@@ -35,11 +43,13 @@ class Position:
     # ---------- qty ----------
     @property
     def qty(self):
+        """The number of shares held."""
         return self._qty
 
 
     @qty.setter
     def qty(self, qty):
+        """Set the quantity; it must be a whole number >= 0, else ValueError."""
         if not isinstance(qty, int) or qty < 0:
             raise ValueError("Invalid quantity")
         self._qty = qty
@@ -48,11 +58,13 @@ class Position:
     # ---------- avg_price ----------
     @property
     def avg_price(self):
+        """The average cost per share."""
         return self._avg_price
 
 
     @avg_price.setter
     def avg_price(self, price):
+        """Set the average cost; it must be > 0, else ValueError."""
 
         if price <= 0:
             raise ValueError("Invalid price")
@@ -60,6 +72,10 @@ class Position:
     
 
     def buy(self, qty: int, price: float) -> None:       
+        """Buy qty shares at price and update the weighted average cost.
+
+        Raises ValueError if qty or price is not positive.
+        """
         if qty <=0 or price<=0:
             raise ValueError("Invalid quantity or price")
         else:
@@ -69,6 +85,11 @@ class Position:
             self.avg_price=weighted_avg_price
             
     def sell(self, qty: int, price: float) -> float:
+        """Sell qty shares at price and return the realised profit or loss.
+
+        The average cost does not change. Raises ValueError if qty or price is
+        not positive, or if qty is more than the shares held.
+        """
         if qty <=0 or price<=0:
             raise ValueError("Invalid quantity or price")
         elif qty > self.qty:
@@ -81,6 +102,11 @@ class Position:
 
 
 def main() -> None:
+    """Read the command-line options, then print holdings, cash, P&L and risk.
+
+    Saves a chart too if --chart is given. Exits with a one-line message on
+    a missing file or invalid data.
+    """
     parser = argparse.ArgumentParser(description="Portfolio tracker")
     parser.add_argument("trades", help="CSV of trades")
     parser.add_argument("prices", help="CSV of daily closing prices")
@@ -111,7 +137,9 @@ def main() -> None:
     print(f"Realised P&L: {realised:,.2f}")
     print(f"Total return: {total_return:.2%}")
     print(f"Max drawdown: {drawdown:.2%}")
-
+    if args.chart:
+        save_chart(pairs,args.chart)
+        print(f"chart saved to {args.chart}")
 
 def parse_trade(row: dict[str, str]) -> dict:
     """Validate one CSV row (date, side, qty, ticker, price) and convert its types."""
@@ -124,8 +152,11 @@ def parse_trade(row: dict[str, str]) -> dict:
     ticker = row["ticker"].strip()
     if not re.fullmatch(r"^[A-Z]{1,5}$", ticker):
         raise ValueError(f"Invalid ticker: {row['ticker']}")
-    qty = int(row["qty"])
-    price = float(row["price"])
+    try:
+        qty = int(row["qty"])
+        price = float(row["price"])
+    except ValueError:
+        raise ValueError(f"Invalid quantity or price on{trade_date}:{row["qty"]},{row["price"]}")
     if qty <= 0 or price <= 0:
         raise ValueError(f"Invalid quantity or price: {row['qty']}, {row['price']}")
     return {"date":trade_date,"side": side, "qty": qty, "ticker": ticker, "price": price}
@@ -133,8 +164,12 @@ def parse_trade(row: dict[str, str]) -> dict:
 
 def load_trades(path: str) -> list[dict]:
     """Read trades.csv and return validated trades, sorted by date."""
-    with open(path) as file:
-        return sorted([parse_trade(row) for row in csv.DictReader(file)],key=lambda trades:trades['date'])
+    with open(path, encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        missing = COLUMNS - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"{path} is missing columns{missing}")
+        return sorted((parse_trade(row) for row in reader), key=lambda trade:trade["date"])
     
 
 
@@ -156,6 +191,7 @@ def load_prices(path: str) -> dict[str, dict[str, float]]:
 
 
 def build_positions(trades: list[dict]) -> tuple[dict[str, Position], float]:
+    """Replay trades in order and return ({ticker: Position}, total realised P&L)."""
     positions = {}
     realisedPL = 0
     for trade in trades:
@@ -169,9 +205,13 @@ def build_positions(trades: list[dict]) -> tuple[dict[str, Position], float]:
 
 
 def cash_balance(trades: list[dict], start_cash: float) -> float:
+    """Return the cash left after all trades, starting from start_cash.
+
+    Raises ValueError if a BUY would make cash negative.
+    """
     cash = start_cash
     for trade in trades:
-        amount = trade["qty"]*trade["price"]
+        amount = trade['qty']*trade['price']
         if trade["side"] == "BUY":
             cash -= amount
             if cash < 0:
@@ -182,13 +222,18 @@ def cash_balance(trades: list[dict], start_cash: float) -> float:
 
 
 def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> list[list]:
+    """Return table rows: ticker, qty, avg cost, price, value, unrealised P&L, weight %.
+
+    prices is one day's closes, {ticker: close}. Positions with qty 0 are
+    skipped. Raises ValueError if a held ticker has no price.
+    """
     total = 0
     
     for ticker, position in positions.items():
         if position.qty == 0:
             continue
         elif ticker not in prices:
-            raise KeyError(f"The ticker {ticker} is not exist")
+            raise ValueError(f"The ticker {ticker} is not exist")
         else:
             price = prices[ticker]
             total += price*position.qty
@@ -207,6 +252,10 @@ def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> l
 
 
 def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], start_cash: float) -> list[tuple[str, float]]:
+    """Return [(date, cash + holdings value)] for every price date, in date order.
+
+    Each date counts only the trades made on or before it.
+    """
     values = []
     for d in sorted(prices):                                  
         so_far = [t for t in trades if t["date"]<= d]        
@@ -218,10 +267,15 @@ def portfolio_values(trades: list[dict], prices: dict[str, dict[str, float]], st
 
 
 def daily_returns(values: list[float]) -> list[float]:
+    """Return each day's change as a fraction, (today - yesterday) / yesterday."""
     return [(curr-prev)/prev for prev, curr in zip(values, values[1:])]
 
 
 def max_drawdown(values: list[float]) -> float:
+    """Return the biggest fall from a running peak, as a negative fraction.
+
+    0.0 for an empty list or a series that never falls.
+    """
     if not values:
         return 0.0
     peak = values[0]
@@ -234,8 +288,18 @@ def max_drawdown(values: list[float]) -> float:
 
 
 def save_chart(values: list[tuple[str, float]], path: str) -> None:
-    """Save a line chart of portfolio value over time."""
-    ...  # Day 14 (17 Dec)
+    """Save a line chart of portfolio value over time to path (a PNG file)."""
+    dates = [d for d,_ in values]
+    totals = [t for _, t in values]
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(dates, totals, marker="o")
+    ax.set_title("Peformance of porfolio")
+    ax.set_xlabel("dates")
+    ax.set_ylabel("value($)")               
+    ax.tick_params(axis="x", rotation=45)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)                   
 
 
 if __name__ == "__main__":

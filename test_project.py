@@ -1,4 +1,4 @@
-from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows,portfolio_values,max_drawdown,daily_returns
+from project import Position, parse_trade, load_trades, load_prices, build_positions, cash_balance, holdings_rows,portfolio_values,max_drawdown,daily_returns,save_chart
 import pytest
 import project
 
@@ -9,7 +9,8 @@ def test_parse_trade():
                 {"date":"2026-11-02", "side": "HOLD", "qty": "50", "ticker": "AAPL", "price":"180.0"},
                 {"date":"2026-11-02", "side": "BUY", "qty": "0", "ticker": "AAPL", "price":"180.0"},
                 {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "aapl", "price":"180.0"},
-                {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "AAPL", "price":"DOG"}]:
+                {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "AAPL", "price":"DOG"},
+                {"date":"2026-11-02", "side":"BUY","qty":"ten","ticker":"AAPL","price":"180.0"}]:
         with pytest.raises(ValueError):
             parse_trade(bad)     
 
@@ -36,6 +37,13 @@ def test_load_prices(tmp_path):
                     "2026-11-05,190.0,420.0\n")
     with pytest.raises(ValueError):
         load_prices(str(bad))
+
+def test_load_trades_bad_header(tmp_path):
+    path = tmp_path / "trades.csv"
+    path.write_text("date,side,quantity,ticker,price\n"
+                    "2026-11-02,BUY,50,NVDA,180.0")
+    with pytest.raises(ValueError):
+        load_trades(str(path))
 
 def test_buy():
     p = Position("AAPL",50,180.0)
@@ -111,7 +119,7 @@ def test_holdings_rows():
     assert rows[1] == ["NVDA", 25,137.0,140.0,3500.0,75.0,13.46]
     assert rows[2] == ["MSFT", 40,417.5,420.0,16800.0,100.0,64.62]
 
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError):
         holdings_rows({"AMZN": Position("AMZN", 5, 200)}, prices)
 
 def test_portfolio_values():
@@ -134,4 +142,9 @@ def test_max_drawdown():
     assert max_drawdown([100, 110, 120]) == 0.0
     assert max_drawdown([90, 120]) == 0.0        
     assert max_drawdown([]) == 0.0
-    
+
+def test_save_chart(tmp_path):
+    out = tmp_path / "chart.png"
+    save_chart([("2026-11-02",100.0),("2026-11-03",110.0)],out)
+    assert out.exists()
+    assert out.stat().st_size >0
