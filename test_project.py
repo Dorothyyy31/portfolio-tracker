@@ -8,7 +8,7 @@ def test_parse_trade():
     for bad in [{"date":"2026-11-56", "side": "BUY", "qty": "50", "ticker": "AAPL", "price":"180.0"},
                 {"date":"2026-11-02", "side": "HOLD", "qty": "50", "ticker": "AAPL", "price":"180.0"},
                 {"date":"2026-11-02", "side": "BUY", "qty": "0", "ticker": "AAPL", "price":"180.0"},
-                {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "aapl", "price":"180.0"},
+                {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "AAPL1", "price":"180.0"},
                 {"date":"2026-11-02", "side": "BUY", "qty": "50", "ticker": "AAPL", "price":"DOG"},
                 {"date":"2026-11-02", "side":"BUY","qty":"ten","ticker":"AAPL","price":"180.0"}]:
         with pytest.raises(ValueError):
@@ -148,3 +148,10 @@ def test_save_chart(tmp_path):
     save_chart([("2026-11-02",100.0),("2026-11-03",110.0)],out)
     assert out.exists()
     assert out.stat().st_size >0
+
+def test_load_prices_blank(tmp_path):
+    path = tmp_path / "prices.csv"
+    path.write_text("date,AAPL,NVDA,MSFT\n"
+                    "2026-11-02,180.0,195,")            # one row with an empty price
+    with pytest.raises(ValueError, match="MSFT on 2026-11-02"):
+        load_prices(str(path))

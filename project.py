@@ -143,20 +143,21 @@ def main() -> None:
 
 def parse_trade(row: dict[str, str]) -> dict:
     """Validate one CSV row (date, side, qty, ticker, price) and convert its types."""
-    
+    if None in row.values():
+        raise ValueError("A trade row has missing values")
     trade_date = row['date'].strip()
     date.fromisoformat(trade_date)
     side = row["side"].strip().upper()
     if side not in {"BUY", "SELL"}:
         raise ValueError(f"Invalid side:{row['side']}")
-    ticker = row["ticker"].strip()
+    ticker = row["ticker"].strip().upper()
     if not re.fullmatch(r"^[A-Z]{1,5}$", ticker):
         raise ValueError(f"Invalid ticker: {row['ticker']}")
     try:
         qty = int(row["qty"])
         price = float(row["price"])
     except ValueError:
-        raise ValueError(f"Invalid quantity or price on{trade_date}:{row["qty"]},{row["price"]}")
+        raise ValueError(f"Invalid quantity or price on {trade_date}: {row['qty']}, {row['price']}")
     if qty <= 0 or price <= 0:
         raise ValueError(f"Invalid quantity or price: {row['qty']}, {row['price']}")
     return {"date":trade_date,"side": side, "qty": qty, "ticker": ticker, "price": price}
@@ -185,8 +186,13 @@ def load_prices(path: str) -> dict[str, dict[str, float]]:
                     date.fromisoformat(trade_date)
                     continue
                 else:
-                    innerdict.update({key:float(value)})
+                    try:
+                        innerdict.update({key:float(value)})
+                    except ValueError:
+                        raise ValueError(f"Invalid price for {key} on {trade_date}")
             prices[trade_date] = innerdict
+    if not prices:
+        raise ValueError(f"{path} has no price")
     return prices
 
 
@@ -233,7 +239,7 @@ def holdings_rows(positions: dict[str, Position], prices: dict[str, float]) -> l
         if position.qty == 0:
             continue
         elif ticker not in prices:
-            raise ValueError(f"The ticker {ticker} is not exist")
+            raise ValueError(f"No price for {ticker}")
         else:
             price = prices[ticker]
             total += price*position.qty
@@ -293,7 +299,7 @@ def save_chart(values: list[tuple[str, float]], path: str) -> None:
     totals = [t for _, t in values]
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.plot(dates, totals, marker="o")
-    ax.set_title("Peformance of porfolio")
+    ax.set_title("Porfolio value")
     ax.set_xlabel("dates")
     ax.set_ylabel("value($)")               
     ax.tick_params(axis="x", rotation=45)
