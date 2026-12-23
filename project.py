@@ -169,7 +169,7 @@ def load_trades(path: str) -> list[dict]:
         reader = csv.DictReader(file)
         missing = COLUMNS - set(reader.fieldnames or [])
         if missing:
-            raise ValueError(f"{path} is missing columns{missing}")
+            raise ValueError(f"{path} is missing columns: {', '.join(sorted(missing))}")
         return sorted((parse_trade(row) for row in reader), key=lambda trade:trade["date"])
     
 
@@ -188,7 +188,7 @@ def load_prices(path: str) -> dict[str, dict[str, float]]:
                 else:
                     try:
                         innerdict.update({key:float(value)})
-                    except ValueError:
+                    except (ValueError, TypeError):
                         raise ValueError(f"Invalid price for {key} on {trade_date}")
             prices[trade_date] = innerdict
     if not prices:
@@ -299,9 +299,9 @@ def save_chart(values: list[tuple[str, float]], path: str) -> None:
     totals = [t for _, t in values]
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.plot(dates, totals, marker="o")
-    ax.set_title("Porfolio value")
-    ax.set_xlabel("dates")
-    ax.set_ylabel("value($)")               
+    ax.set_title("Portfolio value")
+    ax.set_xlabel("Date")
+    ax.set_ylabel("Value ($)")               
     ax.tick_params(axis="x", rotation=45)
     fig.tight_layout()
     fig.savefig(path)
